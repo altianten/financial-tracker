@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Catatan Keuangan</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b64be'/><path d='M10 22v-6M16 22V10M22 22v-9' stroke='white' stroke-width='3.5' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>Catatan Keuangan</h1>
+    <div class="month" role="group" aria-label="Pilih bulan">
+      <button type="button" class="btn icon" id="prev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+      <span id="monthLabel" aria-live="polite"></span>
+      <button type="button" class="btn icon" id="next" aria-label="Bulan berikutnya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      <button type="button" class="btn" id="today">Bulan ini</button>
+    </div>
+  </header>
+
+  <p class="alert" id="alert" role="alert" hidden></p>
+
+  <section class="panel summary" aria-label="Ringkasan">
+    <div class="hero"><span>Total saldo</span><strong id="balance"></strong></div>
+    <dl>
+      <div><dt><i class="key in"></i>Pemasukan</dt><dd id="sumIn"></dd></div>
+      <div><dt>Pengeluaran</dt><dd id="sumOut"></dd></div>
+      <div><dt>Selisih bulan ini</dt><dd id="sumNet"></dd></div>
+    </dl>
+  </section>
+
+  <main class="layout">
+    <form class="panel entry" id="form" novalidate>
+      <h2 id="formTitle">Tambah transaksi</h2>
+      <fieldset class="segment">
+        <legend class="sr">Jenis transaksi</legend>
+        <label><input type="radio" name="type" value="out" checked><span>Pengeluaran</span></label>
+        <label><input type="radio" name="type" value="in"><span>Pemasukan</span></label>
+      </fieldset>
+      <div class="field">
+        <label for="amount">Nominal</label>
+        <div class="money"><span aria-hidden="true">Rp</span><input id="amount" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="amountErr"></div>
+        <p class="err" id="amountErr" hidden>Isi nominal lebih dari 0.</p>
+      </div>
+      <div class="field">
+        <label for="category">Kategori</label>
+        <select id="category"></select>
+      </div>
+      <div class="field">
+        <label for="date">Tanggal</label>
+        <input id="date" type="date" aria-describedby="dateErr">
+        <p class="err" id="dateErr" hidden>Pilih tanggal transaksi.</p>
+      </div>
+      <div class="field">
+        <label for="note">Catatan <small>(opsional)</small></label>
+        <input id="note" maxlength="100" autocomplete="off" placeholder="Contoh: makan siang">
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="submit">Simpan transaksi</button>
+        <button type="button" class="btn" id="cancel" hidden>Batal</button>
+      </div>
+    </form>
+
+    <div class="content">
+      <section class="panel" id="insights" hidden>
+        <h2>Sekilas bulan ini</h2>
+        <ul id="insightList"></ul>
+      </section>
+      <div class="charts">
+        <section class="panel cash">
+          <div class="head">
+            <h2>Arus kas 6 bulan</h2>
+          </div>
+          <div id="flow" class="flow"></div>
+          <div id="legend" class="legend"></div>
+          <details><summary>Lihat sebagai tabel</summary><div class="scroll"><table id="flowTable"></table></div></details>
+        </section>
+        <section class="panel">
+          <div class="head">
+            <h2>Pengeluaran per kategori</h2>
+            <button type="button" class="btn small" id="budgetOpen">Atur anggaran</button>
+          </div>
+          <div id="cats"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="head">
+          <h2>Transaksi</h2>
+          <div class="filters">
+            <input id="search" type="search" placeholder="Cari transaksi" aria-label="Cari transaksi">
+            <select id="filter" aria-label="Saring jenis transaksi">
+              <option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option>
+            </select>
+          </div>
+        </div>
+        <div id="list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p>Data tersimpan di browser ini saja. Unduh cadangan secara berkala agar tidak hilang.</p>
+    <div>
+      <button type="button" class="btn" id="csv">Unduh untuk Excel</button>
+      <button type="button" class="btn" id="export">Unduh cadangan</button>
+      <button type="button" class="btn" id="import">Pulihkan cadangan</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+  </footer>
+</div>
+<dialog id="budgetDialog" aria-labelledby="budgetTitle">
+  <form id="budgetForm" method="dialog">
+    <h2 id="budgetTitle">Anggaran per bulan</h2>
+    <p class="hint">Isi batas pengeluaran untuk kategori yang ingin kamu pantau. Kosongkan sisanya.</p>
+    <div id="budgetFields"></div>
+    <div class="actions">
+      <button class="btn primary">Simpan anggaran</button>
+      <button type="button" class="btn" id="budgetCancel">Batal</button>
+    </div>
+  </form>
+</dialog>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
+<script src="app.js"></script>
+</body>
+</html>
