@@ -3,10 +3,12 @@ const KEY = 'catatan-keuangan-v1', BUDGET_KEY = 'catatan-keuangan-anggaran-v1';
 const CATEGORIES = {
   out: ['Makanan & minuman', 'Transportasi', 'Belanja', 'Tagihan', 'Kesehatan', 'Hiburan', 'Pendidikan', 'Lainnya'],
   in: ['Gaji', 'Usaha', 'Bonus', 'Hadiah', 'Investasi', 'Lainnya'],
+  move: ['Ambil tunai', 'Setor tunai'], // pindah uang antara rekening dan tunai
 };
 // Warna mengikuti nama kategori, jadi tidak berubah walau urutan atau bulannya berubah.
 const color = (type, category) => {
   if (type === 'in') return 'var(--in)';
+  if (type === 'move') return 'var(--ink)';
   const i = CATEGORIES.out.indexOf(category);
   return `var(--c${i >= 0 && i < 7 ? i + 1 : 0})`;
 };
@@ -41,10 +43,13 @@ function key(fill) {
 function clean(t) {
   if (!t || !CATEGORIES[t.type] || !Number.isSafeInteger(t.amount) || t.amount <= 0) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date) || isoDate(parse(t.date)) !== t.date) return null;
+  const deposit = t.category === 'Setor tunai';
   return {
     id: String(t.id || crypto.randomUUID?.() || Date.now() + '-' + Math.random()),
     type: t.type, amount: t.amount, date: t.date,
-    category: String(t.category || 'Lainnya').slice(0, 60),
+    category: t.type === 'move' ? CATEGORIES.move[deposit ? 1 : 0] : String(t.category || 'Lainnya').slice(0, 60),
+    // Asal uang. Catatan lama belum punya ini dan dianggap dari rekening.
+    wallet: (t.type === 'move' ? deposit : t.wallet === 'cash') ? 'cash' : 'bank',
     note: String(t.note || '').slice(0, 100),
     created: Number(t.created) || 0,
   };
@@ -86,6 +91,12 @@ let month = today().slice(0, 7);
 let editing = null;
 
 const sum = (list, type) => list.reduce((s, t) => s + (t.type === type ? t.amount : 0), 0);
+function walletBalance(wallet) {
+  return items.reduce((s, t) => {
+    if (t.type === 'move') return s + (t.wallet === wallet ? -t.amount : t.amount);
+    return t.wallet !== wallet ? s : s + (t.type === 'in' ? t.amount : -t.amount);
+  }, 0);
+}
 function byCategory(list) {
   const totals = {};
   list.forEach(t => { if (t.type === 'out') totals[t.category] = (totals[t.category] || 0) + t.amount; });
@@ -99,6 +110,8 @@ function render() {
   $('monthLabel').textContent = fmtDate(month, { month: 'long', year: 'numeric' });
   $('today').hidden = month === today().slice(0, 7);
   $('balance').textContent = rp(sum(items, 'in') - sum(items, 'out'));
+  $('balBank').textContent = rp(walletBalance('bank'));
+  $('balCash').textContent = rp(walletBalance('cash'));
   $('sumIn').textContent = rp(inc);
   $('sumOut').textContent = rp(out);
   $('sumNet').textContent = (inc > out ? '+' : '') + rp(inc - out);
@@ -127,6 +140,8 @@ function renderInsights(list, inc, out) {
   if (top) say(`Paling banyak untuk ${top[0]}: ${rp(top[1])}, atau ${Math.round(top[1] / out * 100)}% dari pengeluaran.`);
   if (inc && out > inc) say(`Pengeluaran melebihi pemasukan sebesar ${rp(out - inc)}.`, true);
   else if (inc) say(`Kamu menyisakan ${rp(inc - out)}, atau ${Math.floor((inc - out) / inc * 100)}% dari pemasukan.`);
+
+  if (isNow && walletBalance('cash') < 0) say('Saldo tunai minus. Mungkin ada ambil tunai yang belum dicatat.', true);
 
   const names = Object.keys(budgets);
   const over = names.filter(n => (cats[n] || 0) > budgets[n]);
@@ -236,10 +251,11 @@ function renderCategories(list, total) {
   }));
 }
 
+const walletName = t => t.type === 'move' ? '' : t.wallet === 'cash' ? 'Tunai' : 'Rekening';
 function renderList(current) {
   const q = $('search').value.trim().toLowerCase(), type = $('filter').value, box = $('list');
   const list = current
-    .filter(t => (!type || t.type === type) && (!q || `${t.category} ${t.note}`.toLowerCase().includes(q)))
+    .filter(t => (!type || t.type === type) && (!q || `${t.category} ${t.note} ${walletName(t)}`.toLowerCase().includes(q)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   if (!list.length) {
     return box.replaceChildren(el('p', 'empty', current.length
@@ -255,8 +271,9 @@ function renderList(current) {
     const title = el('strong');
     title.append(key(color(t.type, t.category)), t.category);
     what.append(title);
-    if (t.note) what.append(el('span', '', t.note));
-    amt.append((t.type === 'in' ? '+' : '−') + rp(t.amount));
+    const detail = [t.type !== 'move' && t.wallet === 'cash' && 'Tunai', t.note].filter(Boolean).join(' · ');
+    if (detail) what.append(el('span', '', detail));
+    amt.append(({ in: '+', out: '−' }[t.type] || '') + rp(t.amount));
     const name = `${t.note || t.category} ${rp(t.amount)}`;
     const edit = el('button', '', 'Edit'), del = el('button', 'del', 'Hapus');
     edit.type = del.type = 'button';
@@ -299,6 +316,11 @@ function fillCategories(selected) {
   if (selected && !names.includes(selected)) names.push(selected);
   $('category').replaceChildren(...names.map(n => new Option(n, n)));
   if (selected) $('category').value = selected;
+  const move = getType() === 'move';
+  $('categoryLabel').textContent = move ? 'Ambil atau setor' : 'Kategori';
+  $('moveHelp').hidden = !move;
+  $('walletField').hidden = move;
+  $('walletLabel').textContent = getType() === 'in' ? 'Masuk ke' : 'Dibayar dari';
 }
 function setError(id, bad) {
   $(id + 'Err').hidden = !bad;
@@ -318,6 +340,7 @@ function startEdit(t) {
   editing = t.id;
   form.elements.type.value = t.type;
   fillCategories(t.category);
+  $('wallet').value = t.wallet;
   amount.value = number.format(t.amount);
   $('date').value = t.date;
   $('note').value = t.note;
@@ -355,13 +378,13 @@ form.addEventListener('submit', e => {
   const old = items.find(t => t.id === editing);
   const entry = clean({
     id: old?.id, created: old?.created || Date.now(), type: getType(), amount: value, date,
-    category: $('category').value, note: $('note').value.trim(),
+    category: $('category').value, wallet: $('wallet').value, note: $('note').value.trim(),
   });
   if (!entry) return setError('date', true);
   if (old) items = items.map(t => t.id === old.id ? entry : t);
   else items.push(entry);
   save();
-  resetForm(!old);
+  resetForm(!old && entry.type !== 'move');
   month = date.slice(0, 7);
   $('search').value = $('filter').value = '';
   render();
@@ -434,8 +457,8 @@ function toCsv() {
   // UTF-16 dengan pemisah tab terbuka rapi di Excel, apa pun pengaturan bahasanya.
   const cell = v => '"' + String(v).replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""') + '"';
   const rows = [...items].sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created)
-    .map(t => [t.date, t.type === 'in' ? 'Pemasukan' : 'Pengeluaran', cell(t.category), cell(t.note), t.amount]);
-  const text = '\ufeff' + [['Tanggal', 'Jenis', 'Kategori', 'Catatan', 'Nominal'], ...rows].map(r => r.join('\t')).join('\r\n');
+    .map(t => [t.date, { in: 'Pemasukan', out: 'Pengeluaran', move: 'Pindah uang' }[t.type], cell(t.category), walletName(t), cell(t.note), t.amount]);
+  const text = '\ufeff' + [['Tanggal', 'Jenis', 'Kategori', 'Sumber', 'Catatan', 'Nominal'], ...rows].map(r => r.join('\t')).join('\r\n');
   return Uint16Array.from(text, c => c.charCodeAt(0));
 }
 $('csv').onclick = () => items.length ? download(toCsv(), 'text/csv', 'csv') : toast('Belum ada transaksi untuk diunduh');

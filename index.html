@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Catatan Keuangan</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b64be'/><path d='M10 22v-6M16 22V10M22 22v-9' stroke='white' stroke-width='3.5' stroke-linecap='round'/></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="page">
@@ -28,7 +28,8 @@
   <p class="alert" id="alert" role="alert" hidden></p>
 
   <section class="panel summary" aria-label="Ringkasan">
-    <div class="hero"><span>Total saldo</span><strong id="balance"></strong></div>
+    <div class="hero"><span>Total saldo</span><strong id="balance"></strong>
+      <p class="wallets"><span>Rekening <b id="balBank"></b></span><span>Tunai <b id="balCash"></b></span></p></div>
     <dl>
       <div><dt><i class="key in"></i>Pemasukan</dt><dd id="sumIn"></dd></div>
       <div><dt>Pengeluaran</dt><dd id="sumOut"></dd></div>
@@ -43,6 +44,7 @@
         <legend class="sr">Jenis transaksi</legend>
         <label><input type="radio" name="type" value="out" checked><span>Pengeluaran</span></label>
         <label><input type="radio" name="type" value="in"><span>Pemasukan</span></label>
+        <label><input type="radio" name="type" value="move"><span>Ambil tunai</span></label>
       </fieldset>
       <div class="field">
         <label for="amount">Nominal</label>
@@ -50,8 +52,13 @@
         <p class="err" id="amountErr" hidden>Isi nominal lebih dari 0.</p>
       </div>
       <div class="field">
-        <label for="category">Kategori</label>
+        <label for="category" id="categoryLabel">Kategori</label>
         <select id="category"></select>
+        <p class="help" id="moveHelp" hidden>Hanya memindahkan uang, tidak dihitung sebagai pengeluaran.</p>
+      </div>
+      <div class="field" id="walletField">
+        <label for="wallet" id="walletLabel">Dibayar dari</label>
+        <select id="wallet"><option value="bank">Rekening</option><option value="cash">Tunai</option></select>
       </div>
       <div class="field">
         <label for="date">Tanggal</label>
@@ -97,7 +104,7 @@
           <div class="filters">
             <input id="search" type="search" placeholder="Cari transaksi" aria-label="Cari transaksi">
             <select id="filter" aria-label="Saring jenis transaksi">
-              <option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option>
+              <option value="">Semua jenis</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="move">Ambil &amp; setor tunai</option>
             </select>
           </div>
         </div>
@@ -129,8 +136,8 @@
 </dialog>
 <div id="tip" class="tip" hidden></div>
 <div id="toast" class="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
-<script src="app.js"></script>
-<script src="firebase-config.js"></script>
-<script src="sync.js"></script>
+<script src="app.js?v=3"></script>
+<script src="firebase-config.js?v=3"></script>
+<script src="sync.js?v=3"></script>
 </body>
 </html>

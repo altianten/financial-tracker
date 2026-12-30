@@ -71,7 +71,7 @@
   onSave = (rawItems, rawBudgets) => {
     if (!localStorage.getItem(OWNER_KEY)) return;
     const parse = (raw, empty) => { try { return JSON.parse(raw) || empty; } catch { return empty; } };
-    const before = new Map(parse(rawItems, []).map(t => [t.id, t])), changed = [];
+    const before = new Map(parse(rawItems, []).map(clean).filter(Boolean).map(t => [t.id, t])), changed = [];
     items.forEach(t => { if (!same(before.get(t.id), t)) changed.push(t.id); before.delete(t.id); });
     changed.push(...before.keys());
     if (!same(parse(rawBudgets, {}), budgets)) changed.push(BUDGETS);
