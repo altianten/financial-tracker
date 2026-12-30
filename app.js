@@ -110,8 +110,11 @@ function render() {
   $('monthLabel').textContent = fmtDate(month, { month: 'long', year: 'numeric' });
   $('today').hidden = month === today().slice(0, 7);
   $('balance').textContent = rp(sum(items, 'in') - sum(items, 'out'));
-  $('balBank').textContent = rp(walletBalance('bank'));
-  $('balCash').textContent = rp(walletBalance('cash'));
+  const bank = rp(walletBalance('bank')), cash = rp(walletBalance('cash'));
+  $('balBank').textContent = bank;
+  $('balCash').textContent = cash;
+  $('wallet').options[0].text = `Rekening (${bank})`;
+  $('wallet').options[1].text = `Tunai (${cash})`;
   $('sumIn').textContent = rp(inc);
   $('sumOut').textContent = rp(out);
   $('sumNet').textContent = (inc > out ? '+' : '') + rp(inc - out);
