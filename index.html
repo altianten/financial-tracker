@@ -12,6 +12,11 @@
 <div class="page">
   <header class="top">
     <h1>Catatan Keuangan</h1>
+    <div class="account" id="account" hidden>
+      <span id="syncText" role="status"></span>
+      <button type="button" class="btn" id="login">Masuk dengan Google</button>
+      <button type="button" class="btn" id="logout">Keluar</button>
+    </div>
     <div class="month" role="group" aria-label="Pilih bulan">
       <button type="button" class="btn icon" id="prev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
       <span id="monthLabel" aria-live="polite"></span>
@@ -102,7 +107,7 @@
   </main>
 
   <footer>
-    <p>Data tersimpan di browser ini saja. Unduh cadangan secara berkala agar tidak hilang.</p>
+    <p id="storageNote">Data tersimpan di browser ini saja. Unduh cadangan secara berkala agar tidak hilang.</p>
     <div>
       <button type="button" class="btn" id="csv">Unduh untuk Excel</button>
       <button type="button" class="btn" id="export">Unduh cadangan</button>
@@ -125,5 +130,7 @@
 <div id="tip" class="tip" hidden></div>
 <div id="toast" class="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
 <script src="app.js"></script>
+<script src="firebase-config.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

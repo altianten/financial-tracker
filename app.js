@@ -68,7 +68,13 @@ function cleanBudgets(raw) {
 function loadBudgets() {
   try { return cleanBudgets(JSON.parse(localStorage.getItem(BUDGET_KEY))); } catch { return {}; }
 }
+let onSave = null; // diisi sync.js
 function save() {
+  const before = [localStorage.getItem(KEY), localStorage.getItem(BUDGET_KEY)];
+  persist();
+  onSave?.(...before);
+}
+function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(items)); localStorage.setItem(BUDGET_KEY, JSON.stringify(budgets)); $('alert').hidden = true; }
   catch { warn('Perubahan tidak tersimpan karena penyimpanan browser penuh atau diblokir. Unduh cadangan sebelum menutup halaman.'); }
 }
